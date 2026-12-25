@@ -77,6 +77,10 @@
       uniform float uTime;
       uniform vec2 uRes;
       uniform float uLight;
+      uniform sampler2D uTexDark;
+      uniform sampler2D uTexLight;
+      uniform float uHasDark;
+      uniform float uHasLight;
 
       float hash(vec2 p) {
         p = fract(p * vec2(123.34, 456.21));
@@ -116,22 +120,24 @@
         return 0.916 + w1 + w2 + w3 + n;
       }
 
-      // Organic volumetric light shaft intensity refracted from the undulating water surface
+      // Broad, silky volumetric light curtains slanting upper-right -> lower-left (↙)
       float rayField(vec2 uv, float depth, float t, float angle, float freq, float speed) {
-        float xProj = (uv.x - 0.42) / (1.0 + depth * 0.58) + 0.42;
+        float xProj = (uv.x - 0.62) / (1.0 + depth * 0.65) + 0.62;
         float skewed = xProj - depth * angle;
 
-        // Couple ray brightness directly to the live wave height at the ray's surface entry point!
+        // Gentle coupling to the undulating water surface
         float entryH = surfaceHeight(skewed, t);
-        float crestFocus = smoothstep(0.902, 0.930, entryH);
+        float crestFocus = smoothstep(0.898, 0.934, entryH);
 
-        float warp = fbm(vec2(skewed * 2.8 + t * speed * 0.4, depth * 1.4 - t * 0.08));
-        float n1 = sin(skewed * freq + warp * 4.2 + t * speed) * 0.5 + 0.5;
-        float n2 = noise(vec2(skewed * freq * 0.65 - t * speed * 0.55, depth * 0.45 + warp * 1.3));
-        float n3 = noise(vec2(skewed * freq * 1.65 + t * speed * 0.35, depth * 0.35 - t * 0.06));
+        float warp = fbm(vec2(skewed * 1.6 + t * speed * 0.35, depth * 1.1 - t * 0.06));
+        float n1 = sin(skewed * freq + warp * 3.2 + t * speed) * 0.5 + 0.5;
+        float n2 = fbm(vec2(skewed * freq * 0.42 - t * speed * 0.35, depth * 0.55 + warp * 0.9));
 
-        float beam = pow(n1 * 0.55 + n2 * 0.45, 2.15) * (0.45 + 0.85 * pow(n3, 1.35));
-        return beam * (0.58 + 0.72 * crestFocus);
+        // Soft volumetric profile: smoothly diffuses & merges with neighboring rays as depth increases
+        float raw = smoothstep(0.14, 0.94, n1 * 0.48 + n2 * 0.52);
+        float softness = mix(1.42, 0.78, smoothstep(0.0, 0.55, depth));
+        float beam = pow(raw, softness);
+        return beam * (0.68 + 0.42 * crestFocus);
       }
 
       void main() {
@@ -148,83 +154,94 @@
         float depth = max(0.0, signedDist);
         float underwaterMask = smoothstep(-0.012, 0.014, signedDist);
 
-        // 1. Refracted Water Surface Meniscus: shimmering optical glint + secondary subsurface ripple
+        // 1. Delicate Refracted Water Surface Meniscus (fine shimmering optical thread, no thick glow band)
         float meniscusDist = abs(signedDist);
         float glintMod = 0.55 + 0.45 * sin(uv.x * 18.0 + t * 0.9 + slope * 14.0);
-        float surfaceLine = exp(-meniscusDist * 190.0) * (0.65 + 0.75 * abs(slope) * 16.0) * glintMod;
-        float surfaceHalo = exp(-meniscusDist * 34.0) * 0.38;
+        float surfaceLine = exp(-meniscusDist * 420.0) * (0.55 + 0.60 * abs(slope) * 14.0) * glintMod;
+        float surfaceHalo = exp(-meniscusDist * 95.0) * 0.16;
 
-        // Delicate secondary refracted wave ribbon slightly behind/above the primary surface
-        float surfBack = surfaceHeight(uv.x * 1.15 + 0.22, t * 0.75 + 2.4) + 0.012;
-        float backLine = exp(-abs(surfBack - uv.y) * 150.0) * 0.32;
+        // Subtle secondary refracted ripple thread closely hugging the primary surface
+        float surfBack = surfaceHeight(uv.x * 1.15 + 0.22, t * 0.75 + 2.4) + 0.007;
+        float backLine = exp(-abs(surfBack - uv.y) * 340.0) * 0.16;
 
-        // 2. 3 overlapping volumetric ray layers originating directly from the wave surface
-        float rPrimary = rayField(uv, depth, t, 0.24, 15.0, 0.28);
-        float rFine    = rayField(uv, depth, t + 11.3, 0.20, 27.0, 0.36);
-        float rBroad   = rayField(uv, depth, t + 24.7, 0.28, 7.5,  0.18);
+        // 2. Broad overlapping volumetric light curtains slanting toward bottom-left (↙)
+        float rBroad   = rayField(uv, depth, t + 24.7, -0.28, 4.2,  0.14);
+        float rPrimary = rayField(uv, depth, t,        -0.23, 7.6,  0.22);
+        float rFine    = rayField(uv, depth, t + 11.3, -0.19, 12.2, 0.28);
 
-        float attenFine  = exp(-depth * 2.35);
-        float attenBroad = exp(-depth * 1.45);
-        float shafts = ((rPrimary * 0.74 + rFine * 0.50) * attenFine + rBroad * 0.54 * attenBroad) * underwaterMask;
+        // Gentle ramp-in right below the waterline so the top of the rays never clumps/over-darkens
+        float depthFadeIn = smoothstep(0.0, 0.055, depth);
+        float attenFine  = exp(-depth * 3.20);
+        float attenMid   = exp(-depth * 1.85);
+        float attenBroad = exp(-depth * 1.25);
+        float shafts = (rBroad * 0.58 * attenBroad + rPrimary * 0.52 * attenMid + rFine * 0.22 * attenFine) * underwaterMask * (0.35 + 0.65 * depthFadeIn);
 
-        // 3. Shimmering caustic lace right underneath the refracted surface
-        float causticWarp = fbm(vec2(uv.x * 7.0 + t * 0.22, depth * 6.0 - t * 0.30));
-        float caustics = pow(1.0 - abs(sin((uv.x * 22.0 + causticWarp * 5.0) - t * 0.55)), 4.0);
-        caustics *= exp(-depth * 8.0) * underwaterMask * 0.46;
+        // 3. Soft shimmering caustic veil right underneath the refracted surface
+        float causticWarp = fbm(vec2(uv.x * 5.2 + t * 0.18, depth * 4.5 - t * 0.24));
+        float caustics = pow(1.0 - abs(sin((uv.x * 14.0 + causticWarp * 4.2) - t * 0.45)), 3.0);
+        caustics *= exp(-depth * 8.5) * underwaterMask * 0.30;
 
-        // 4. Deep volumetric underwater ambient scattering
-        float ambient = fbm(vec2(uv.x * 2.6 + t * 0.06, depth * 2.2 - t * 0.05)) * exp(-depth * 1.65) * underwaterMask;
+        // 4. Deep volumetric underwater ambient scattering (unifies neighboring rays smoothly)
+        float ambient = fbm(vec2(uv.x * 2.0 + t * 0.05, depth * 1.8 - t * 0.04)) * exp(-depth * 1.45) * underwaterMask * (0.30 + 0.70 * depthFadeIn);
 
-        // Rich vivid palette: Dark (bioluminescent ocean) vs Light (sunlit shallow pool caustics)
-        vec3 colCyan     = mix(vec3(0.38, 0.86, 1.00), vec3(0.04, 0.68, 0.90), uLight);
-        vec3 colIceBlue  = mix(vec3(0.70, 0.86, 1.00), vec3(0.14, 0.58, 0.92), uLight);
-        vec3 colLavender = mix(vec3(0.72, 0.48, 1.00), vec3(0.38, 0.36, 0.88), uLight);
-        vec3 colDeepBlue = mix(vec3(0.16, 0.44, 0.98), vec3(0.14, 0.46, 0.88), uLight);
+        // Sample pre-smoothed 1D banner color ribbon at the ray's upper-right surface entry point (↙)
+        float xProj      = (uv.x - 0.62) / (1.0 + depth * 0.65) + 0.62;
+        float rayOriginX = clamp(xProj + depth * 0.24 + (causticWarp - 0.5) * 0.04, 0.02, 0.98);
 
-        float colorWave = fbm(vec2(uv.x * 2.1 - t * 0.05, depth * 1.5 + t * 0.04));
-        vec3 shaftColor = mix(colCyan, colLavender, smoothstep(0.28, 0.72, colorWave) * mix(1.0, 0.62, uLight));
-        shaftColor = mix(shaftColor, colDeepBlue, smoothstep(0.32, 0.92, depth) * 0.58);
+        vec3 fbDark  = vec3(0.44, 0.64, 0.54);
+        vec3 fbLight = vec3(0.56, 0.74, 0.68);
 
-        vec3 surfaceColor = mix(colIceBlue, colLavender, smoothstep(0.35, 0.75, colorWave) * mix(0.60, 0.35, uLight));
-        vec3 ambientColor = mix(colDeepBlue, colCyan, smoothstep(0.22, 0.78, uv.x + 0.15 * sin(t * 0.12)));
+        vec3 rawDark  = (uHasDark  > 0.5) ? texture2D(uTexDark,  vec2(rayOriginX, 0.5)).rgb : fbDark;
+        vec3 rawLight = (uHasLight > 0.5) ? texture2D(uTexLight, vec2(rayOriginX, 0.5)).rgb : fbLight;
 
-        // Dark mode: additive light intensity; Light mode: airy sunlit pool-water tint density
-        float darkEnergy =
-          shafts * 1.48 +
-          caustics +
-          ambient * 0.60 +
-          surfaceLine * 1.15 + surfaceHalo * 0.75 + backLine * 0.65;
+        // Normalize sampled banner colors into clean, airy hues (prevents dark window/leaf shadows from turning muddy/black)
+        float lumD = dot(rawDark, vec3(0.299, 0.587, 0.114));
+        vec3 hueD  = rawDark / max(max(rawDark.r, max(rawDark.g, rawDark.b)), 0.06);
+        vec3 vividDark = mix(vec3(dot(hueD, vec3(0.299, 0.587, 0.114))), hueD, 1.35);
+        // Keep dark-mode rays luminous, soft & airy (modulated gently by source brightness, never dark/muddy)
+        vec3 liftedDark = clamp(mix(vec3(0.55, 0.62, 0.60), vividDark, 0.72) * (0.62 + 0.30 * smoothstep(0.08, 0.55, lumD)), 0.22, 0.88);
+        vec3 surfSampleDark = mix(liftedDark, vec3(0.86, 0.89, 0.86), 0.34);
 
+        // Light mode (multiply): lift dark shadows into bright, transparent pastel watercolor tints (0.54 ~ 0.84)
+        float lumL = dot(rawLight, vec3(0.299, 0.587, 0.114));
+        vec3 hueL  = rawLight / max(max(rawLight.r, max(rawLight.g, rawLight.b)), 0.08);
+        vec3 vividLight = mix(vec3(dot(hueL, vec3(0.299, 0.587, 0.114))), hueL, 1.45);
+        // Map into airy sunlit pastel water range so even dark greenhouse leaves cast a light, clear aqua-sage wash
+        vec3 tintedLight = mix(vec3(0.74, 0.84, 0.80), clamp(vividLight, 0.25, 0.95), 0.58);
+        tintedLight = mix(tintedLight, vec3(0.58, 0.74, 0.68), smoothstep(0.68, 0.95, lumL) * 0.40);
+        tintedLight = clamp(tintedLight, 0.48, 0.86);
+
+        vec3 surfSampleLight = mix(tintedLight, vec3(0.52, 0.68, 0.64), 0.28);
+
+        // Dark mode: pure volumetric god-rays tinted by the banner color directly above
         vec3 colorDark =
-          shaftColor * (shafts * 1.48) +
-          colIceBlue * caustics +
-          mix(colDeepBlue, colLavender, smoothstep(0.22, 0.78, uv.x + 0.15 * sin(t * 0.12))) * (ambient * 0.60) +
-          surfaceColor * (surfaceLine * 1.15 + surfaceHalo * 0.75 + backLine * 0.65);
+          liftedDark * (shafts * 1.15) +
+          surfSampleDark * (caustics * 0.68) +
+          liftedDark * (ambient * 0.42) +
+          surfSampleDark * (surfaceLine * 0.80 + surfaceHalo * 0.40 + backLine * 0.36);
 
-        // Light mode: keep pigments saturated & crystal-clear while modulating alpha cleanly
+        // Light mode: airy sunlit watercolor/pool-caustic shafts tinted by the banner color directly above
         float lightWeight =
-          shafts * 0.82 +
-          caustics * 0.78 +
-          ambient * 0.30 +
-          surfaceLine * 0.88 + surfaceHalo * 0.42 + backLine * 0.42;
+          shafts * 0.78 +
+          caustics * 0.60 +
+          ambient * 0.28 +
+          surfaceLine * 0.68 + surfaceHalo * 0.24 + backLine * 0.22;
 
         vec3 colorLight =
-          (shaftColor * (shafts * 0.82) +
-           colCyan * (caustics * 0.78) +
-           ambientColor * (ambient * 0.30) +
-           surfaceColor * (surfaceLine * 0.88 + surfaceHalo * 0.42 + backLine * 0.42)) / max(lightWeight, 0.001);
+          (tintedLight * (shafts * 0.78 + ambient * 0.28) +
+           surfSampleLight * (caustics * 0.60 + surfaceLine * 0.68 + surfaceHalo * 0.24 + backLine * 0.22)) / max(lightWeight, 0.001);
 
         // Horizontal edge softening for volumetric shafts (keep surface wave spanning full width)
         float sideFade = smoothstep(0.0, 0.14, uv.x) * smoothstep(1.0, 0.86, uv.x);
         float edgeMask = mix(0.55 + 0.45 * sideFade, 1.0, clamp(surfaceLine + surfaceHalo, 0.0, 1.0));
 
         colorDark *= edgeMask;
-        vec3 mappedDark = colorDark / (1.0 + colorDark * 0.42);
+        vec3 mappedDark = colorDark / (1.0 + colorDark * 0.48);
         float lumDark = max(mappedDark.r, max(mappedDark.g, mappedDark.b));
-        float alphaDark = clamp(pow(lumDark, 0.80), 0.0, 0.96);
+        float alphaDark = clamp(pow(lumDark, 0.84) * 0.88, 0.0, 0.84);
 
-        // Soft watercolor/pool-caustic alpha curve in light mode (crisp surface + airy rays)
-        float alphaLight = clamp(pow(lightWeight * edgeMask, 0.88) * 0.54, 0.0, 0.56);
+        // Airy watercolor/pool-caustic alpha curve in light mode
+        float alphaLight = clamp(pow(lightWeight * edgeMask, 0.92) * 0.42, 0.0, 0.44);
 
         vec3 finalRgb = mix(mappedDark, colorLight, uLight);
         float finalAlpha = mix(alphaDark, alphaLight, uLight);
@@ -256,9 +273,96 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
 
-    const uTime  = gl.getUniformLocation(prog, 'uTime');
-    const uRes   = gl.getUniformLocation(prog, 'uRes');
-    const uLight = gl.getUniformLocation(prog, 'uLight');
+    const uTime     = gl.getUniformLocation(prog, 'uTime');
+    const uRes      = gl.getUniformLocation(prog, 'uRes');
+    const uLight    = gl.getUniformLocation(prog, 'uLight');
+    const uTexDark  = gl.getUniformLocation(prog, 'uTexDark');
+    const uTexLight = gl.getUniformLocation(prog, 'uTexLight');
+    const uHasDark  = gl.getUniformLocation(prog, 'uHasDark');
+    const uHasLight = gl.getUniformLocation(prog, 'uHasLight');
+
+    let hasDark = 0.0;
+    let hasLight = 0.0;
+
+    function createBannerTexture(unit) {
+      const tex = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([90, 130, 115, 255]));
+      return tex;
+    }
+
+    const texDark  = createBannerTexture(0);
+    const texLight = createBannerTexture(1);
+
+    // Downsample & smooth the banner's upper/mid band into a rich 40x1 horizontal color ribbon
+    function buildColorRibbonCanvas(imgEl) {
+      const w = 40;
+      const mid = document.createElement('canvas');
+      mid.width = 128;
+      mid.height = 24;
+      const mctx = mid.getContext('2d');
+      mctx.imageSmoothingEnabled = true;
+      mctx.imageSmoothingQuality = 'high';
+      // Sample 15%..62% vertical slice of the banner (above/at waterline)
+      const sy = Math.floor(imgEl.naturalHeight * 0.15);
+      const sh = Math.max(1, Math.floor(imgEl.naturalHeight * 0.47));
+      mctx.drawImage(imgEl, 0, sy, imgEl.naturalWidth, sh, 0, 0, 128, 24);
+
+      const out = document.createElement('canvas');
+      out.width = w;
+      out.height = 1;
+      const octx = out.getContext('2d');
+      octx.imageSmoothingEnabled = true;
+      octx.imageSmoothingQuality = 'high';
+      octx.drawImage(mid, 0, 0, 128, 24, 0, 0, w, 1);
+
+      // 2-pass horizontal smooth [0.25, 0.5, 0.25] keeps rich color zones while staying seamless
+      const imgData = octx.getImageData(0, 0, w, 1);
+      let d = imgData.data;
+      for (let pass = 0; pass < 2; pass++) {
+        const next = new Uint8ClampedArray(d.length);
+        for (let i = 0; i < w; i++) {
+          const iL = Math.max(0, i - 1) * 4;
+          const iC = i * 4;
+          const iR = Math.min(w - 1, i + 1) * 4;
+          for (let c = 0; c < 3; c++) {
+            next[iC + c] = Math.round(d[iL + c] * 0.25 + d[iC + c] * 0.50 + d[iR + c] * 0.25);
+          }
+          next[iC + 3] = 255;
+        }
+        d = next;
+      }
+      imgData.data.set(d);
+      octx.putImageData(imgData, 0, 0);
+      return out;
+    }
+
+    function bindImgToTex(imgEl, tex, unit, onReady) {
+      if (!imgEl) return;
+      function upload() {
+        if (!imgEl.naturalWidth) return;
+        try {
+          const ribbon = buildColorRibbonCanvas(imgEl);
+          gl.activeTexture(gl.TEXTURE0 + unit);
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ribbon);
+          onReady();
+        } catch (e) { /* ignore cross-origin if external banner URL */ }
+      }
+      if (imgEl.complete && imgEl.naturalWidth > 0) {
+        upload();
+      } else {
+        imgEl.addEventListener('load', upload, { once: true });
+      }
+    }
+
+    bindImgToTex(document.querySelector('#banner img:not(.banner-img-light)'), texDark, 0, function () { hasDark = 1.0; });
+    bindImgToTex(document.querySelector('#banner img.banner-img-light'), texLight, 1, function () { hasLight = 1.0; });
 
     function resize() {
       const rect = canvas.getBoundingClientRect();
@@ -270,10 +374,14 @@
     window.addEventListener('resize', resize);
 
     let start = performance.now();
+    let currentLight = document.documentElement.getAttribute('theme') === 'light' ? 1.0 : 0.0;
     function render(now) {
       if (!document.hidden) {
         const t = (now - start) * 0.001;
-        const isLight = document.documentElement.getAttribute('theme') === 'light' ? 1.0 : 0.0;
+        const targetLight = document.documentElement.getAttribute('theme') === 'light' ? 1.0 : 0.0;
+        currentLight += (targetLight - currentLight) * 0.12;
+        if (Math.abs(targetLight - currentLight) < 0.002) currentLight = targetLight;
+
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.viewport(0, 0, canvas.width, canvas.height);
         gl.clearColor(0, 0, 0, 0);
@@ -281,7 +389,15 @@
         gl.useProgram(prog);
         gl.uniform1f(uTime, t);
         gl.uniform2f(uRes, canvas.width, canvas.height);
-        gl.uniform1f(uLight, isLight);
+        gl.uniform1f(uLight, currentLight);
+        gl.uniform1i(uTexDark, 0);
+        gl.uniform1i(uTexLight, 1);
+        gl.uniform1f(uHasDark, hasDark);
+        gl.uniform1f(uHasLight, hasLight);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, texDark);
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, texLight);
         gl.bindBuffer(gl.ARRAY_BUFFER, buf);
         gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
         gl.enableVertexAttribArray(0);
