@@ -1,0 +1,1256 @@
+/* ==========================================================================
+   Vivia Button Fixes + StyleKit「学术科普风 (Distill Style)」Reading Upgrade
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   0. Global 90% Scale (Preserving Overall Width), Tighter Radii, Palette & Brand
+   -------------------------------------------------------------------------- */
+html {
+  zoom: 0.9;
+}
+
+/* Preserve overall visual width after 90% zoom (1200 / 0.9 = 1333.33px) */
+#main-grid {
+  max-width: 1333.33px !important;
+}
+
+/* Top-left brand: "Dustの存档点", no logo icon, pure black in light / pure white in dark */
+#title-nav #vivia-logo {
+  display: none !important;
+}
+:root:not([theme='light']) #title-nav a {
+  color: #ffffff !important;
+  padding: 0 14px;
+}
+:root[theme='light'] #title-nav a {
+  color: #000000 !important;
+  padding: 0 14px;
+}
+
+/* Tighter border-radius across Vivia & Distill surfaces */
+navbar,
+.article-inner,
+.article-main,
+#article-nav .article-nav-btn,
+.comment-card,
+#page-nav #num-bar,
+#page-nav .page-nav-btn,
+.archive-main-card,
+.widget,
+.info-card,
+.info-card .avatar,
+#nav-dropdown {
+  border-radius: 8px !important;
+}
+navbar,
+#nav-dropdown {
+  border-radius: 0 0 8px 8px !important;
+}
+#footer {
+  border-radius: 8px 8px 0 0 !important;
+}
+.article-gallery {
+  border-radius: 8px 8px 0 0 !important;
+}
+#title-nav a,
+.nav-icon,
+.main-nav-link,
+.article-tag-list-link,
+.widget-tag-list-link,
+.info-card .link-list .link-btn,
+.category-link,
+.archive-link,
+.recent-link,
+.category-link .category-count,
+.archive-link .archive-count,
+.wiki-folder-row,
+.wiki-post-link,
+.wiki-breadcrumb a,
+.back-to-top-btn,
+.article-entry details,
+.article-entry .highlight,
+.article-entry pre,
+.article-entry img {
+  border-radius: 5px !important;
+}
+.article-entry blockquote {
+  border-radius: 0 5px 5px 0 !important;
+}
+
+/* ==========================================================================
+   Visual Tuning Knobs (方便随时微调磨砂度、透明度与荧光扩散强度)
+   ========================================================================== */
+:root:not([theme='light']) {
+  --banner-blur: 5px;           /* 头图磨砂模糊度 */
+  --banner-opacity: 0.78;       /* 头图不透明度 (0 ~ 1) */
+  --card-bg-alpha: 0.72;        /* 正文方框 / 简介 / 侧边栏不透明度 (0 ~ 1) */
+  --card-inset-alpha: 0.68;     /* 内嵌代码块 / 题面框不透明度 */
+  --nav-bg-alpha: 0.78;         /* 顶栏 / 底栏不透明度 */
+  --card-blur: 14px;            /* 方框毛玻璃模糊度 */
+  --ink-glow-opacity: 0.96;     /* 方向 2 升级版：体积丁达尔光束与水下焦散强度 */
+  --card-glass-border: rgba(164, 206, 254, 0.11);
+  --card-top-rim: rgba(164, 206, 254, 0.24);
+  --card-glass-shadow: inset 0 1px 0 rgba(164, 206, 254, 0.16), 0 10px 32px rgba(0, 0, 0, 0.32);
+}
+
+:root[theme='light'] {
+  --banner-blur: 4px;
+  --banner-opacity: 0.86;
+  --card-bg-alpha: 0.78;
+  --card-inset-alpha: 0.72;
+  --nav-bg-alpha: 0.82;
+  --card-blur: 14px;
+  --ink-glow-opacity: 0.56;
+  --card-glass-border: rgba(15, 23, 42, 0.07);
+  --card-top-rim: rgba(255, 255, 255, 0.9);
+  --card-glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 8px 26px rgba(15, 23, 42, 0.05);
+}
+
+/* 1. Banner Frosted Blur + Adjustable Opacity + Soft Underwater Feathering (zero hard edge) */
+#banner {
+  z-index: 0;
+  background: var(--page-background);
+  height: 30vh !important;
+  min-height: 190px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 62%, rgba(0, 0, 0, 0.45) 84%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 62%, rgba(0, 0, 0, 0.45) 84%, transparent 100%);
+}
+#banner.is_home {
+  height: 44vh !important;
+  min-height: 260px;
+}
+:root[showBanner="true"][hasBanner="true"] #nav {
+  height: calc(30vh + 34px) !important;
+  min-height: 224px;
+}
+:root[showBanner="true"][hasBanner="true"] #nav.is_home {
+  height: calc(44vh + 34px) !important;
+  min-height: 294px;
+}
+@media screen and (max-width: 767px) {
+  #banner {
+    height: 26vh !important;
+    min-height: 165px;
+  }
+  #banner.is_home {
+    height: 36vh !important;
+    min-height: 220px;
+  }
+  :root[showBanner="true"][hasBanner="true"] #nav {
+    height: calc(26vh + 18px) !important;
+    min-height: 183px;
+  }
+  :root[showBanner="true"][hasBanner="true"] #nav.is_home {
+    height: calc(36vh + 18px) !important;
+    min-height: 238px;
+  }
+}
+#banner img {
+  opacity: var(--banner-opacity);
+  filter: blur(var(--banner-blur));
+  transform: scale(1.06); /* prevent transparent edges from blur */
+  transition: opacity 0.25s ease, filter 0.25s ease;
+}
+#main-grid {
+  z-index: 1;
+}
+
+/* 2 & 3. Unified WebGL Refracted Water Surface + Volumetric Underwater God Rays */
+.water-ink-diffusion {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: max(122px, calc(30vh - 82px));
+  height: 1020px;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  opacity: var(--ink-glow-opacity);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 6%, #000 62%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 6%, #000 62%, transparent 100%);
+}
+.water-ink-diffusion.is_home {
+  top: max(186px, calc(44vh - 82px));
+}
+@media screen and (max-width: 767px) {
+  .water-ink-diffusion {
+    top: max(106px, calc(26vh - 64px));
+    height: 740px;
+  }
+  .water-ink-diffusion.is_home {
+    top: max(158px, calc(36vh - 64px));
+  }
+}
+#godrays-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+:root:not([theme='light']) .water-ink-diffusion {
+  mix-blend-mode: screen;
+}
+
+/* 4. Adjustable Translucent Glass Surfaces for Main Content Cards & Summary Boxes */
+:root:not([theme='light']) {
+  --card-glass-bg: rgba(33, 36, 38, var(--card-bg-alpha));
+  --card-glass-inset: rgba(24, 25, 27, var(--card-inset-alpha));
+  --nav-glass-bg: rgba(33, 36, 38, var(--nav-bg-alpha));
+}
+:root[theme='light'] {
+  --card-glass-bg: rgba(255, 255, 255, var(--card-bg-alpha));
+  --card-glass-inset: rgba(247, 249, 251, var(--card-inset-alpha));
+  --nav-glass-bg: rgba(255, 255, 255, var(--nav-bg-alpha));
+}
+
+/* Prevent double-stacking opacity between .article-inner, .article-main, and .right-panel */
+.article-inner {
+  background: transparent !important;
+  border: 1px solid var(--card-glass-border);
+  border-top-color: var(--card-top-rim);
+  box-shadow: var(--card-glass-shadow);
+}
+.article-main {
+  background: var(--card-glass-bg) !important;
+  backdrop-filter: blur(var(--card-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--card-blur)) saturate(140%);
+  margin-right: 0 !important;
+}
+.article-inner:has(.right-panel) .article-main {
+  border-radius: 8px 0 0 8px !important;
+}
+.right-panel.non-pic {
+  background: var(--card-glass-inset) !important;
+  backdrop-filter: blur(var(--card-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--card-blur)) saturate(140%);
+  padding-left: 0 !important;
+  border-left: 1px solid var(--card-glass-border);
+  border-radius: 0 8px 8px 0 !important;
+  justify-content: center !important;
+}
+.right-panel.non-pic i {
+  margin-right: 0 !important;
+}
+.widget,
+.info-card,
+#article-nav .article-nav-btn,
+.comment-card,
+#page-nav #num-bar,
+#page-nav .page-nav-btn,
+.archive-main-card,
+.back-to-top-btn {
+  background: var(--card-glass-bg) !important;
+  backdrop-filter: blur(var(--card-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--card-blur)) saturate(140%);
+  border: 1px solid var(--card-glass-border);
+  border-top-color: var(--card-top-rim);
+  box-shadow: var(--card-glass-shadow);
+}
+navbar,
+#footer {
+  background: var(--nav-glass-bg) !important;
+  backdrop-filter: blur(var(--card-blur)) saturate(150%);
+  -webkit-backdrop-filter: blur(var(--card-blur)) saturate(150%);
+  border: 1px solid var(--card-glass-border);
+}
+navbar {
+  border-top: none;
+}
+#footer {
+  border-bottom: none;
+}
+
+/* Dark Mode Palette: Page BG #0B0D13, Accent #A4CEFE, Card #212426, Deep Inset #18191B */
+:root:not([theme='light']) {
+  --primary: #A4CEFE;
+  --page-background: #0B0D13;
+  --card-background: #212426;
+  --nav-dropdown-bg: #18191B;
+
+  --btn-bg: #2a2e31;
+  --btn-hover: #33383c;
+  --btn-active: #3d4348;
+
+  --card-btn-bg: #212426;
+  --card-btn-hover: #2a2e31;
+  --card-btn-active: #33383c;
+  --card-btn-icon: #A4CEFE;
+
+  --btn-text-hover: #18191B;
+  --btn-text-active: #141517;
+  --btn-text-content: #A4CEFE;
+  --btn-text-light-text: #A4CEFE;
+
+  --title-hover: #A4CEFE;
+  --title-active: #7eb8fc;
+  --light-dot: #A4CEFE;
+  --tag-dot: #212426;
+  --timeline-dim-dot: #4b5258;
+
+  --article-code-bg: #2a2e31;
+  --article-block: #18191B;
+  --blockquote-bg: #18191B;
+  --input-field: #18191B;
+  --enter-btn-bg: #18191B;
+  --enter-btn-hover: #2a2e31;
+  --enter-btn-active: #33383c;
+
+  --link: #A4CEFE;
+  --link-hover-bg: rgba(164, 206, 254, 0.14);
+  --link-active-bg: rgba(164, 206, 254, 0.22);
+  --selection-bg: rgba(164, 206, 254, 0.26);
+  --code-block-selection-bg: rgba(164, 206, 254, 0.26);
+  --highlight-selection: rgba(164, 206, 254, 0.18);
+
+  --badge-bg: #A4CEFE;
+  --text-on-light: #18191B;
+  --pagenav-curr-bg: #A4CEFE;
+  --pagenav-curr-text: #18191B;
+  --primary-btn-bg: #A4CEFE;
+  --primary-btn-text: #18191B;
+  --color-picker-border: #A4CEFE;
+  --color-picker-thumb: #A4CEFE;
+
+  --dt-accent: #A4CEFE;
+  --dt-accent-hover: #c5e0fe;
+  --dt-accent-soft: rgba(164, 206, 254, 0.14);
+  --dt-surface-alt: #18191B;
+  --dt-surface-header: #18191B;
+  --dt-code-bg: #18191B;
+  --dt-border: rgba(255, 255, 255, 0.09);
+  --dt-border-subtle: rgba(255, 255, 255, 0.06);
+  --wiki-folder-stroke: #FED4A4;
+}
+
+/* Light Mode Palette: Accent Black (#111111), Other Colors Unchanged */
+:root[theme='light'] {
+  --primary: #111111;
+  --btn-content: #111111;
+  --btn-content-hover: #000000;
+  --btn-text-content: #111111;
+  --btn-text-light-text: #111111;
+  --title-hover: #000000;
+  --title-active: #333333;
+  --light-dot: #111111;
+  --card-btn-icon: #111111;
+  --link: #111111;
+  --tag-dot: #111111;
+  --text-on-light: #111111;
+  --pagenav-curr-bg: #111111;
+  --primary-btn-bg: #111111;
+  --color-picker-border: #111111;
+  --color-picker-thumb: #111111;
+
+  --btn-bg: rgba(0, 0, 0, 0.055);
+  --btn-hover: rgba(0, 0, 0, 0.1);
+  --btn-active: rgba(0, 0, 0, 0.15);
+  --btn-text-hover: rgba(0, 0, 0, 0.055);
+  --btn-text-active: rgba(0, 0, 0, 0.1);
+  --badge-bg: rgba(0, 0, 0, 0.07);
+  --link-hover-bg: rgba(0, 0, 0, 0.07);
+  --link-active-bg: rgba(0, 0, 0, 0.12);
+  --selection-bg: rgba(0, 0, 0, 0.12);
+
+  --dt-accent: #111111;
+  --dt-accent-hover: #333333;
+  --dt-accent-soft: rgba(0, 0, 0, 0.06);
+  --wiki-folder-stroke: #111111;
+}
+
+/* --------------------------------------------------------------------------
+   1. Global Layout & Broken-Button Fixes for Vivia
+   -------------------------------------------------------------------------- */
+
+/* Prevent wide meta rows / code / math from stretching CSS Grid `auto` tracks
+   wider than 100vw on mobile (which previously broke navbar & off-centered sidebar) */
+#main-grid > #nav,
+#main-grid > #content-body,
+#main-grid > #sidebar-wrapper,
+#main-grid > #footer-wrapper {
+  min-width: 0;
+}
+@media screen and (max-width: 767px) {
+  .meta-info-bar {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+}
+
+/* Fix mobile/tablet dropdown stacking context & keep it attached to sticky navbar */
+#nav {
+  z-index: 140;
+}
+navbar#navbar {
+  z-index: 145;
+}
+#nav-dropdown {
+  position: sticky;
+  top: 56px;
+  z-index: 142;
+}
+#nav-dropdown:not(.hidden) {
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.14);
+}
+
+/* Fix Back-to-Top button pushed off-screen on <= 1360px windows */
+.back-to-top-wrapper {
+  position: fixed !important;
+  right: 24px !important;
+  bottom: 28px !important;
+  top: auto !important;
+  width: 48px !important;
+  height: 48px !important;
+  z-index: 190;
+  pointer-events: none;
+}
+@media screen and (max-width: 1023px) {
+  .back-to-top-wrapper {
+    display: block !important;
+    right: 16px !important;
+    bottom: 20px !important;
+  }
+}
+.back-to-top-btn {
+  position: static !important;
+  width: 48px !important;
+  height: 48px !important;
+  border-radius: 14px !important;
+  transform: translateY(0) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+  pointer-events: auto;
+  transition: opacity 0.22s ease, transform 0.22s ease, background 0.15s ease !important;
+}
+.back-to-top-btn:hover {
+  transform: translateY(-2px) !important;
+}
+.back-to-top-btn.hide {
+  opacity: 0 !important;
+  transform: translateY(12px) scale(0.94) !important;
+  pointer-events: none !important;
+}
+
+/* Fix invisible ghost button when Prev or Next post does not exist */
+#article-nav .article-nav-btn.disabled {
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+
+/* Fix avatar overlay & SVG intrinsic square aspect ratio across desktop & mobile */
+.info-card .avatar img {
+  aspect-ratio: 1 / 1;
+  height: auto;
+  object-fit: cover;
+  display: block;
+}
+.info-card .avatar .img-dim {
+  pointer-events: none;
+  top: 0;
+  left: 0;
+}
+.right-panel.non-pic {
+  padding-left: 16px;
+  cursor: pointer;
+}
+
+/* Fix Vivia full-post .article-main leftover negative margin (-16px) */
+.article-inner:not(:has(.right-panel)) .article-main {
+  margin-right: 0 !important;
+}
+
+/* ==========================================================================
+   Reading Zone (GitBook / Wiki Structure for Regular Articles, excl. About)
+   ========================================================================== */
+#main-grid:has(#nav:not(.is_home)):has(#content-body > .article-type-post) {
+  --dt-text-width: 1022px;
+  --dt-wide-width: 1022px;
+}
+
+@media screen and (min-width: 1024px) {
+  #main-grid:has(#nav:not(.is_home)):has(#content-body > .article-type-post) {
+    max-width: 1533.33px !important;
+    padding: 0 16px;
+    box-sizing: border-box;
+    grid-gap: 20px !important;
+    grid-template-columns: 276px minmax(0, 1fr) !important;
+  }
+  #main-grid:has(#nav:not(.is_home)):has(#content-body > .article-type-post) #sidebar-wrapper {
+    grid-row: 2 !important;
+    grid-column: 1 !important;
+    display: block !important;
+  }
+  #main-grid:has(#nav:not(.is_home)):has(#content-body > .article-type-post) #content-body {
+    grid-row: 2 !important;
+    grid-column: 2 !important;
+    width: 100%;
+    max-width: none;
+  }
+  .wiki-sidebar-wrap {
+    position: sticky;
+    top: 88px;
+  }
+  .wiki-sidebar-card {
+    max-height: calc(100vh - 108px);
+  }
+}
+
+@media screen and (min-width: 768px) and (max-width: 1023px) {
+  #main-grid:has(#nav:not(.is_home)):has(#content-body > .article-type-post) #sidebar {
+    display: block;
+  }
+}
+
+/* Hide Vivia's default widgets (profile/tags/recent) inside Reading Zone sidebar */
+#main-grid:has(#nav:not(.is_home)):has(#content-body > .article-type-post) #sidebar > .widget-wrap:not(.wiki-sidebar-wrap),
+#main-grid:has(#nav:not(.is_home)):has(#content-body > .article-type-post) #sidebar > .sticky {
+  display: none !important;
+}
+
+/* Sticky GitBook / Wiki Folder Tree Card */
+.wiki-sidebar-card {
+  padding: 18px 14px !important;
+  display: flex;
+  flex-direction: column;
+}
+.wiki-sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px 12px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--dt-border);
+}
+.wiki-sidebar-header .widget-title {
+  margin-bottom: 0 !important;
+  font-family: var(--dt-sans);
+  font-size: 0.96rem !important;
+  letter-spacing: 0.01em;
+}
+.wiki-toggle-all-btn {
+  border: 1px solid var(--dt-border);
+  background: transparent;
+  color: var(--dt-ink-muted);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-family: var(--dt-sans);
+  font-size: 0.73rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.wiki-toggle-all-btn:hover {
+  color: var(--primary);
+  border-color: var(--primary);
+  background: var(--btn-text-hover);
+}
+.wiki-tree-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
+}
+.wiki-tree-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.wiki-tree-scroll::-webkit-scrollbar-thumb {
+  background: var(--dt-border);
+  border-radius: 999px;
+}
+
+/* Folder Tree Nodes */
+.wiki-folder-list,
+.wiki-post-sublist {
+  list-style: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.wiki-folder-node {
+  margin-bottom: 4px;
+}
+.wiki-folder-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dt-ink);
+  font-family: var(--dt-sans);
+  font-size: 0.89rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.wiki-folder-row:hover {
+  background: var(--btn-text-hover);
+}
+.wiki-chevron {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--dt-ink-muted);
+  transition: transform 0.18s ease;
+}
+.wiki-folder-node.is-open > .wiki-folder-row .wiki-chevron {
+  transform: rotate(90deg);
+}
+.wiki-folder-icon {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  color: var(--wiki-folder-stroke);
+}
+.wiki-folder-icon .folder-open-flap {
+  display: none;
+}
+.wiki-folder-node.is-open > .wiki-folder-row .wiki-folder-icon .folder-closed-body {
+  display: none;
+}
+.wiki-folder-node.is-open > .wiki-folder-row .wiki-folder-icon .folder-open-flap {
+  display: block;
+}
+.wiki-folder-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wiki-folder-count {
+  font-size: 0.73rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--dt-ink-muted);
+  background: var(--dt-surface-alt);
+  border: 1px solid var(--dt-border-subtle);
+  padding: 1px 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+/* Indented Children with GitBook Tree Guide Line */
+.wiki-folder-children {
+  display: none;
+  margin-left: 15px !important;
+  padding-left: 10px !important;
+  border-left: 1.5px solid var(--dt-border);
+  margin-top: 2px !important;
+  margin-bottom: 6px !important;
+}
+.wiki-folder-node.is-open > .wiki-folder-children {
+  display: block;
+}
+
+/* Article Links inside Folder */
+.wiki-post-item {
+  margin: 2px 0;
+}
+.wiki-post-link {
+  position: relative;
+  display: block;
+  padding: 6px 10px;
+  border-radius: 7px;
+  font-family: var(--dt-sans);
+  font-size: 0.84rem !important;
+  line-height: 1.45;
+  color: var(--dt-ink-secondary) !important;
+  text-decoration: none !important;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.wiki-post-link:hover {
+  background: var(--btn-text-hover);
+  color: var(--primary) !important;
+}
+.wiki-post-link.is-current {
+  background: var(--btn-bg);
+  color: var(--primary) !important;
+  font-weight: 600;
+}
+.wiki-post-link.is-current::before {
+  content: "";
+  position: absolute;
+  left: -11.5px;
+  top: 6px;
+  bottom: 6px;
+  width: 2.5px;
+  border-radius: 2px;
+  background: var(--primary);
+}
+
+/* GitBook / Wiki Top Category Breadcrumb inside Widened Article Header */
+.wiki-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 12px;
+  font-family: var(--dt-sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--dt-ink-muted);
+}
+.wiki-breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dt-ink-secondary);
+  text-decoration: none;
+  padding: 2px 8px 2px 6px;
+  border-radius: 6px;
+  background: var(--dt-surface-alt);
+  border: 1px solid var(--dt-border-subtle);
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.wiki-breadcrumb a:hover {
+  color: var(--primary);
+  border-color: var(--primary);
+}
+.wiki-breadcrumb .wiki-bc-sep {
+  opacity: 0.5;
+}
+
+/* --------------------------------------------------------------------------
+   2. Distill Style Design Tokens (Light & Dark Adaptive)
+   -------------------------------------------------------------------------- */
+:root {
+  --dt-serif: "Lora", "Georgia", "Cambria", "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
+  --dt-sans: "Inter", "Roboto", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --dt-mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+
+  /* Dark mode Distill tokens */
+  --dt-ink: rgba(241, 245, 249, 0.92);
+  --dt-ink-secondary: rgba(203, 213, 225, 0.78);
+  --dt-ink-muted: rgba(148, 163, 184, 0.72);
+  --dt-border: rgba(255, 255, 255, 0.09);
+  --dt-border-subtle: rgba(255, 255, 255, 0.06);
+  --dt-surface-alt: #18191B;
+  --dt-surface-header: #18191B;
+  --dt-accent: #A4CEFE;
+  --dt-accent-hover: #c5e0fe;
+  --dt-accent-soft: rgba(164, 206, 254, 0.14);
+  --dt-mark-bg: rgba(250, 204, 21, 0.22);
+
+  /* Dark code syntax */
+  --dt-code-bg: #18191B;
+  --dt-code-text: #e2e8f0;
+  --dt-code-gutter: rgba(148, 163, 184, 0.45);
+  --dt-syn-comment: #8b949e;
+  --dt-syn-keyword: #ff7b72;
+  --dt-syn-string: #a5d6ff;
+  --dt-syn-number: #79c0ff;
+  --dt-syn-func: #d2a8ff;
+  --dt-syn-type: #ffa657;
+
+  /* Measure constraints (compensated for 90% zoom) */
+  --dt-text-width: 755px;
+  --dt-wide-width: 866px;
+}
+
+:root[theme='light'] {
+  /* Light mode Distill tokens: black accent (#111111), other surfaces unchanged */
+  --dt-ink: #14171f;
+  --dt-ink-secondary: #475569;
+  --dt-ink-muted: #64748b;
+  --dt-border: #e2e8f0;
+  --dt-border-subtle: #edf2f7;
+  --dt-surface-alt: #f7f9fb;
+  --dt-surface-header: #f1f5f9;
+  --dt-accent: #111111;
+  --dt-accent-hover: #333333;
+  --dt-accent-soft: rgba(0, 0, 0, 0.06);
+  --dt-mark-bg: #fef08a;
+
+  /* Clean academic light code figure */
+  --dt-code-bg: #f8fafc;
+  --dt-code-text: #1e293b;
+  --dt-code-gutter: #94a3b8;
+  --dt-syn-comment: #64748b;
+  --dt-syn-keyword: #be123c;
+  --dt-syn-string: #0369a1;
+  --dt-syn-number: #0f766e;
+  --dt-syn-func: #6d28d9;
+  --dt-syn-type: #b45309;
+}
+
+/* Subtle home excerpt polish (better contrast & serif flavour without changing Vivia home card layout) */
+#nav.is_home ~ #content-body .article-entry {
+  font-family: var(--dt-serif);
+  color: var(--dt-ink-secondary);
+  font-size: 1rem;
+  line-height: 1.75;
+}
+
+/* --------------------------------------------------------------------------
+   3. Top Reading Progress Bar (Article Pages)
+   -------------------------------------------------------------------------- */
+#dt-reading-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2.5px;
+  width: 0%;
+  background: var(--primary);
+  z-index: 999;
+  transition: width 0.08s linear;
+}
+
+/* --------------------------------------------------------------------------
+   4. Distill Editorial Canvas (Full Post & Standalone Pages)
+   -------------------------------------------------------------------------- */
+.article-inner:not(:has(.right-panel)) .article-main {
+  padding-bottom: 44px;
+}
+
+/* Distill Journal Byline Header */
+.article-inner:not(:has(.right-panel)) .article-header {
+  max-width: var(--dt-text-width);
+  margin: 0 auto 28px;
+  padding: 44px 24px 22px;
+  border-bottom: 1px solid var(--dt-border);
+}
+
+.article-inner:not(:has(.right-panel)) .main-title-bar {
+  align-items: flex-start;
+  margin-bottom: 14px;
+}
+.article-inner:not(:has(.right-panel)) .main-title-dot {
+  display: none;
+}
+.article-inner:not(:has(.right-panel)) .article-title {
+  font-family: var(--dt-sans);
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.022em;
+  color: var(--dt-ink);
+}
+
+.article-inner:not(:has(.right-panel)) .meta-info-bar {
+  font-family: var(--dt-sans);
+  font-size: 0.875rem;
+  color: var(--dt-ink-muted);
+  font-variant-numeric: tabular-nums;
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.article-inner:not(:has(.right-panel)) .meta-info-bar .need-seperator::before {
+  margin: 0 11px;
+  background: var(--dt-ink-muted);
+  opacity: 0.55;
+}
+
+/* Main Distill Article Body */
+.article-inner:not(:has(.right-panel)) .article-entry {
+  font-family: var(--dt-serif);
+  font-size: 1.0625rem; /* 17px Distill base */
+  line-height: 1.85;
+  letter-spacing: 0.01em;
+  color: var(--dt-ink);
+  padding: 0 24px;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "kern" 1, "liga" 1;
+}
+
+/* Narrow Editorial Column (680px) for Textual Flow & Code Blocks */
+.article-inner:not(:has(.right-panel)) .article-entry > p,
+.article-inner:not(:has(.right-panel)) .article-entry > ul,
+.article-inner:not(:has(.right-panel)) .article-entry > ol,
+.article-inner:not(:has(.right-panel)) .article-entry > dl,
+.article-inner:not(:has(.right-panel)) .article-entry > h1,
+.article-inner:not(:has(.right-panel)) .article-entry > h2,
+.article-inner:not(:has(.right-panel)) .article-entry > h3,
+.article-inner:not(:has(.right-panel)) .article-entry > h4,
+.article-inner:not(:has(.right-panel)) .article-entry > h5,
+.article-inner:not(:has(.right-panel)) .article-entry > h6,
+.article-inner:not(:has(.right-panel)) .article-entry > blockquote,
+.article-inner:not(:has(.right-panel)) .article-entry > details,
+.article-inner:not(:has(.right-panel)) .article-entry > hr,
+.article-inner:not(:has(.right-panel)) .article-entry > .highlight,
+.article-inner:not(:has(.right-panel)) .article-entry > pre {
+  max-width: var(--dt-text-width);
+  width: 100%;
+  box-sizing: border-box;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.article-inner:not(:has(.right-panel)) .article-entry > p {
+  margin-top: 1.25em;
+  margin-bottom: 1.25em;
+}
+.article-inner:not(:has(.right-panel)) .article-entry > p:first-child {
+  margin-top: 0;
+}
+
+/* Structural Sans Headings (Distill's Sans Heading + Serif Body contrast) */
+.article-inner:not(:has(.right-panel)) .article-entry h1,
+.article-inner:not(:has(.right-panel)) .article-entry h2,
+.article-inner:not(:has(.right-panel)) .article-entry h3,
+.article-inner:not(:has(.right-panel)) .article-entry h4,
+.article-inner:not(:has(.right-panel)) .article-entry h5,
+.article-inner:not(:has(.right-panel)) .article-entry h6 {
+  font-family: var(--dt-sans);
+  color: var(--dt-ink);
+  font-weight: 650;
+  line-height: 1.32;
+  letter-spacing: -0.015em;
+  scroll-margin-top: 92px;
+}
+.article-inner:not(:has(.right-panel)) .article-entry h2 {
+  font-size: 1.5rem;
+  margin-top: 2.35em;
+  margin-bottom: 0.85em;
+  padding-bottom: 0.35em;
+  border-bottom: 1px solid var(--dt-border);
+}
+.article-inner:not(:has(.right-panel)) .article-entry h3 {
+  font-size: 1.22rem;
+  margin-top: 1.85em;
+  margin-bottom: 0.65em;
+}
+.article-inner:not(:has(.right-panel)) .article-entry h4 {
+  font-size: 1.06rem;
+  margin-top: 1.5em;
+  margin-bottom: 0.5em;
+}
+
+/* Lists & Rules */
+.article-inner:not(:has(.right-panel)) .article-entry ul,
+.article-inner:not(:has(.right-panel)) .article-entry ol {
+  padding-left: 1.5em;
+  margin-top: 1.1em;
+  margin-bottom: 1.2em;
+}
+.article-inner:not(:has(.right-panel)) .article-entry li {
+  margin: 0.4em 0;
+  line-height: 1.8;
+}
+.article-inner:not(:has(.right-panel)) .article-entry hr {
+  border: none;
+  border-top: 1px solid var(--dt-border);
+  margin: 2.2em auto;
+}
+
+/* Links in Academic Prose */
+.article-inner:not(:has(.right-panel)) .article-entry a:not(.fancybox) {
+  color: var(--dt-accent);
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  border-radius: 0;
+  text-decoration: underline;
+  text-decoration-color: rgba(0, 102, 178, 0.32);
+  text-underline-offset: 3px;
+  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+}
+.article-inner:not(:has(.right-panel)) .article-entry a:not(.fancybox):hover {
+  color: var(--dt-accent-hover);
+  text-decoration-color: currentColor;
+}
+
+/* Editorial Blockquote / Margin Callout */
+.article-inner:not(:has(.right-panel)) .article-entry blockquote {
+  background: var(--dt-surface-alt);
+  border-left: 3px solid var(--dt-accent);
+  border-radius: 0 8px 8px 0;
+  padding: 12px 20px;
+  margin: 1.5em auto;
+  color: var(--dt-ink-secondary);
+  font-size: 0.98rem;
+}
+.article-inner:not(:has(.right-panel)) .article-entry blockquote p {
+  margin: 0.45em 0;
+}
+
+/* Highlight Mark (==text==) */
+.article-entry mark {
+  background: var(--dt-mark-bg);
+  color: inherit;
+  padding: 0.08em 0.35em;
+  border-radius: 4px;
+}
+
+/* --------------------------------------------------------------------------
+   5. Academic Problem / Theorem Callout Box (<details><summary>题面</summary>)
+   -------------------------------------------------------------------------- */
+.article-entry details {
+  background: var(--dt-surface-alt);
+  border: 1px solid var(--dt-border);
+  border-left: 3.5px solid var(--dt-accent);
+  border-radius: 8px;
+  padding: 0;
+  margin: 1.6em auto;
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.article-entry details[open] {
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
+}
+.article-entry details > summary {
+  font-family: var(--dt-sans);
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--dt-ink);
+  background: var(--dt-surface-header);
+  padding: 11px 18px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.article-entry details > summary::-webkit-details-marker {
+  display: none;
+}
+.article-entry details > summary::after {
+  content: "展开阅读 ▾";
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--dt-accent);
+}
+.article-entry details[open] > summary {
+  border-bottom: 1px solid var(--dt-border);
+}
+.article-entry details[open] > summary::after {
+  content: "收起 ▴";
+}
+.article-entry details > *:not(summary) {
+  margin-left: 20px;
+  margin-right: 20px;
+}
+/* Hide redundant <hr> placed immediately below <summary>题面</summary> */
+.article-entry details > summary + hr {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   6. Break-Out Tables & Media (780px Wide Measure) & Aligned Code Blocks
+   -------------------------------------------------------------------------- */
+.article-inner:not(:has(.right-panel)) .article-entry > table,
+.article-inner:not(:has(.right-panel)) .article-entry > .dt-figure-wrap {
+  max-width: var(--dt-wide-width);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Inline Code */
+.article-entry code {
+  font-family: var(--dt-mono);
+  font-size: 0.86em;
+  background: var(--dt-surface-alt);
+  color: var(--dt-ink);
+  border: 1px solid var(--dt-border-subtle);
+  border-radius: 5px;
+  padding: 0.12em 0.38em;
+}
+
+/* Code Block Container (Overrides Vivia's hardcoded dark #2d2d2d in Light Mode) */
+.article-entry .highlight,
+.article-entry pre {
+  background: var(--dt-code-bg) !important;
+  color: var(--dt-code-text) !important;
+  border: 1px solid var(--dt-border);
+  border-radius: 8px !important;
+  padding: 0 !important;
+  margin-top: 1.4em;
+  margin-bottom: 1.4em;
+  font-family: var(--dt-mono);
+  font-size: 0.875rem;
+  line-height: 1.65;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.article-entry details > .highlight,
+.article-entry details > pre {
+  margin-left: 20px;
+  margin-right: 20px;
+}
+.article-entry .highlight pre,
+.article-entry pre code {
+  border: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  color: inherit !important;
+}
+.article-entry > pre {
+  padding: 14px 18px !important;
+  overflow-x: auto;
+}
+.dt-code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 14px;
+  background: var(--dt-surface-header);
+  border-bottom: 1px solid var(--dt-border);
+  font-family: var(--dt-sans);
+  font-size: 0.74rem;
+  color: var(--dt-ink-muted);
+}
+.dt-code-lang {
+  font-family: var(--dt-mono);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.dt-copy-btn {
+  border: 1px solid var(--dt-border);
+  background: var(--card-background);
+  color: var(--dt-ink-secondary);
+  border-radius: 5px;
+  padding: 2px 10px;
+  font-family: var(--dt-sans);
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.dt-copy-btn:hover {
+  color: var(--dt-accent);
+  border-color: var(--dt-accent);
+}
+.dt-copy-btn.copied {
+  color: #10b981;
+  border-color: #10b981;
+}
+.dt-code-scroll {
+  overflow-x: auto;
+  padding: 13px 16px;
+}
+.article-entry .highlight table {
+  width: 100%;
+  margin: 0;
+}
+.article-entry .highlight .gutter pre {
+  color: var(--dt-code-gutter) !important;
+  padding-right: 16px !important;
+  user-select: none;
+  font-size: 0.82rem;
+}
+.article-entry .highlight .line {
+  height: auto !important;
+}
+
+/* Adaptive Syntax Highlighting Tokens */
+.article-entry pre .comment,
+.article-entry pre .quote { color: var(--dt-syn-comment) !important; font-style: italic; }
+.article-entry pre .keyword,
+.article-entry pre .selector-tag,
+.article-entry pre .meta { color: var(--dt-syn-keyword) !important; font-weight: 500; }
+.article-entry pre .string,
+.article-entry pre .regexp,
+.article-entry pre .addition,
+.article-entry pre .value { color: var(--dt-syn-string) !important; }
+.article-entry pre .number,
+.article-entry pre .literal,
+.article-entry pre .built_in,
+.article-entry pre .params { color: var(--dt-syn-number) !important; }
+.article-entry pre .title,
+.article-entry pre .function,
+.article-entry pre .section { color: var(--dt-syn-func) !important; }
+.article-entry pre .type,
+.article-entry pre .class,
+.article-entry pre .attr { color: var(--dt-syn-type) !important; }
+
+/* Academic Three-Line / Clean Data Tables */
+.article-entry table:not(.highlight table) {
+  border-collapse: collapse;
+  width: 100%;
+  font-family: var(--dt-sans);
+  font-size: 0.92rem;
+  border-top: 2px solid var(--dt-ink);
+  border-bottom: 2px solid var(--dt-ink);
+  margin: 1.6em auto;
+}
+.article-entry table:not(.highlight table) th {
+  border-bottom: 1px solid var(--dt-ink);
+  padding: 10px 12px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--dt-ink);
+}
+.article-entry table:not(.highlight table) td {
+  border-bottom: 1px solid var(--dt-border-subtle);
+  padding: 9px 12px;
+}
+
+/* Figures & Distill Figure Captions */
+.article-entry img {
+  border: 1px solid var(--dt-border-subtle);
+  border-radius: 8px;
+}
+.article-entry .caption {
+  font-family: var(--dt-sans);
+  font-size: 0.8125rem !important;
+  color: var(--dt-ink-muted) !important;
+  margin-top: 8px !important;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* --------------------------------------------------------------------------
+   7. Mathematical Typesetting (KaTeX Inline & Display — Clean Unboxed)
+   -------------------------------------------------------------------------- */
+.article-entry .katex {
+  font-size: 1.04em;
+  padding: 0 0.08em;
+}
+.article-entry .katex-display {
+  max-width: var(--dt-text-width);
+  margin: 1.15em auto !important;
+  padding: 4px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* --------------------------------------------------------------------------
+   8. Distill Sticky Sidebar TOC ("本文目录")
+   -------------------------------------------------------------------------- */
+.dt-toc-widget .dt-toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-left: 1.5px solid var(--dt-border);
+}
+.dt-toc-widget .dt-toc-item a {
+  display: block;
+  padding: 5px 10px 5px 14px;
+  margin-left: -1.5px;
+  border-left: 2px solid transparent;
+  font-family: var(--dt-sans);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--dt-ink-secondary);
+  border-radius: 0 6px 6px 0;
+  transition: all 0.15s ease;
+}
+.dt-toc-widget .dt-toc-item.depth-3 a {
+  padding-left: 26px;
+  font-size: 0.81rem;
+}
+.dt-toc-widget .dt-toc-item a:hover {
+  color: var(--primary);
+  background: var(--btn-text-hover);
+}
+.dt-toc-widget .dt-toc-item a.active {
+  color: var(--primary);
+  border-left-color: var(--primary);
+  background: var(--btn-text-hover);
+  font-weight: 600;
+}
+
+@media screen and (max-width: 767px) {
+  .article-inner:not(:has(.right-panel)) .article-header {
+    padding: 28px 18px 18px;
+  }
+  .article-inner:not(:has(.right-panel)) .article-entry {
+    padding: 0 18px;
+    font-size: 1.02rem;
+  }
+}
