@@ -1,6 +1,52 @@
 (function () {
   'use strict';
 
+  /* Sync --banner-h to #banner's actual rendered height & drive smooth scroll-based opacity fade */
+  (function syncBannerHeightAndScrollFade() {
+    const banner = document.getElementById('banner');
+    if (!banner) return;
+    let rafId = 0;
+
+    function updateScrollFade() {
+      rafId = 0;
+      const h = banner.offsetHeight || 400;
+      const y = Math.max(
+        window.scrollY || 0,
+        document.documentElement.scrollTop || 0,
+        document.body ? document.body.scrollTop : 0,
+        Math.max(0, -banner.getBoundingClientRect().top)
+      );
+      const fadeDist = Math.max(160, h * 0.48);
+      const p = Math.min(1, Math.max(0, y / fadeDist));
+      const eased = p * p * (3 - 2 * p); // smoothstep
+      const factor = 1 - eased * 0.90;   // 1.00 at top -> 0.10 when scrolled down
+      document.documentElement.style.setProperty('--banner-scroll-fade', factor.toFixed(3));
+    }
+
+    function updateHeight() {
+      const h = banner.offsetHeight;
+      if (h > 0) {
+        document.documentElement.style.setProperty('--banner-h', h + 'px');
+      }
+      updateScrollFade();
+    }
+
+    function onScroll() {
+      if (!rafId) rafId = requestAnimationFrame(updateScrollFade);
+    }
+
+    updateHeight();
+    window.addEventListener('resize', updateHeight, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
+    if (document.body) {
+      document.body.addEventListener('scroll', onScroll, { passive: true });
+    }
+    document.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(updateHeight).observe(banner);
+    }
+  })();
+
   /* ------------------------------------------------------------------------
      0. Procedural Volumetric Underwater God Rays & Caustics WebGL Shader
         - Zero FBO extensions required (100% WebGL1/WebGL2 compatible)
@@ -129,34 +175,61 @@
         // 4. Deep volumetric underwater ambient scattering
         float ambient = fbm(vec2(uv.x * 2.6 + t * 0.06, depth * 2.2 - t * 0.05)) * exp(-depth * 1.65) * underwaterMask;
 
-        // Rich vivid palette: Ice Cyan + Luminous Lavender + Deep Electric Blue
-        vec3 colCyan     = vec3(0.38, 0.86, 1.00);
-        vec3 colIceBlue  = vec3(0.70, 0.86, 1.00);
-        vec3 colLavender = vec3(0.72, 0.48, 1.00);
-        vec3 colDeepBlue = vec3(0.16, 0.44, 0.98);
+        // Rich vivid palette: Dark (bioluminescent ocean) vs Light (sunlit shallow pool caustics)
+        vec3 colCyan     = mix(vec3(0.38, 0.86, 1.00), vec3(0.04, 0.68, 0.90), uLight);
+        vec3 colIceBlue  = mix(vec3(0.70, 0.86, 1.00), vec3(0.14, 0.58, 0.92), uLight);
+        vec3 colLavender = mix(vec3(0.72, 0.48, 1.00), vec3(0.38, 0.36, 0.88), uLight);
+        vec3 colDeepBlue = mix(vec3(0.16, 0.44, 0.98), vec3(0.14, 0.46, 0.88), uLight);
 
         float colorWave = fbm(vec2(uv.x * 2.1 - t * 0.05, depth * 1.5 + t * 0.04));
-        vec3 shaftColor = mix(colCyan, colLavender, smoothstep(0.28, 0.72, colorWave));
+        vec3 shaftColor = mix(colCyan, colLavender, smoothstep(0.28, 0.72, colorWave) * mix(1.0, 0.62, uLight));
         shaftColor = mix(shaftColor, colDeepBlue, smoothstep(0.32, 0.92, depth) * 0.58);
 
-        vec3 surfaceColor = mix(colIceBlue, colLavender, smoothstep(0.35, 0.75, colorWave) * 0.6);
-        vec3 ambientColor = mix(colDeepBlue, colLavender, smoothstep(0.22, 0.78, uv.x + 0.15 * sin(t * 0.12)));
+        vec3 surfaceColor = mix(colIceBlue, colLavender, smoothstep(0.35, 0.75, colorWave) * mix(0.60, 0.35, uLight));
+        vec3 ambientColor = mix(colDeepBlue, colCyan, smoothstep(0.22, 0.78, uv.x + 0.15 * sin(t * 0.12)));
 
-        vec3 color =
+        // Dark mode: additive light intensity; Light mode: airy sunlit pool-water tint density
+        float darkEnergy =
+          shafts * 1.48 +
+          caustics +
+          ambient * 0.60 +
+          surfaceLine * 1.15 + surfaceHalo * 0.75 + backLine * 0.65;
+
+        vec3 colorDark =
           shaftColor * (shafts * 1.48) +
           colIceBlue * caustics +
-          ambientColor * (ambient * 0.60) +
+          mix(colDeepBlue, colLavender, smoothstep(0.22, 0.78, uv.x + 0.15 * sin(t * 0.12))) * (ambient * 0.60) +
           surfaceColor * (surfaceLine * 1.15 + surfaceHalo * 0.75 + backLine * 0.65);
+
+        // Light mode: keep pigments saturated & crystal-clear while modulating alpha cleanly
+        float lightWeight =
+          shafts * 0.82 +
+          caustics * 0.78 +
+          ambient * 0.30 +
+          surfaceLine * 0.88 + surfaceHalo * 0.42 + backLine * 0.42;
+
+        vec3 colorLight =
+          (shaftColor * (shafts * 0.82) +
+           colCyan * (caustics * 0.78) +
+           ambientColor * (ambient * 0.30) +
+           surfaceColor * (surfaceLine * 0.88 + surfaceHalo * 0.42 + backLine * 0.42)) / max(lightWeight, 0.001);
 
         // Horizontal edge softening for volumetric shafts (keep surface wave spanning full width)
         float sideFade = smoothstep(0.0, 0.14, uv.x) * smoothstep(1.0, 0.86, uv.x);
-        color *= mix(0.55 + 0.45 * sideFade, 1.0, clamp(surfaceLine + surfaceHalo, 0.0, 1.0));
+        float edgeMask = mix(0.55 + 0.45 * sideFade, 1.0, clamp(surfaceLine + surfaceHalo, 0.0, 1.0));
 
-        vec3 mapped = color / (1.0 + color * 0.42);
-        float lum = max(mapped.r, max(mapped.g, mapped.b));
-        float alpha = clamp(pow(lum, 0.80) * mix(1.0, 0.74, uLight), 0.0, 0.96);
+        colorDark *= edgeMask;
+        vec3 mappedDark = colorDark / (1.0 + colorDark * 0.42);
+        float lumDark = max(mappedDark.r, max(mappedDark.g, mappedDark.b));
+        float alphaDark = clamp(pow(lumDark, 0.80), 0.0, 0.96);
 
-        gl_FragColor = vec4(mapped, alpha);
+        // Soft watercolor/pool-caustic alpha curve in light mode (crisp surface + airy rays)
+        float alphaLight = clamp(pow(lightWeight * edgeMask, 0.88) * 0.54, 0.0, 0.56);
+
+        vec3 finalRgb = mix(mappedDark, colorLight, uLight);
+        float finalAlpha = mix(alphaDark, alphaLight, uLight);
+
+        gl_FragColor = vec4(finalRgb, finalAlpha);
       }
     `;
 
@@ -249,6 +322,18 @@
   const navBtn = document.getElementById('nav-menu-btn');
   const navDropdown = document.getElementById('nav-dropdown');
   if (navBtn && navDropdown) {
+    function syncNavBtnState() {
+      const isOpen = !navDropdown.classList.contains('hidden');
+      navBtn.classList.toggle('is-open', isOpen);
+      navBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    }
+    syncNavBtnState();
+    if (typeof MutationObserver !== 'undefined') {
+      new MutationObserver(syncNavBtnState).observe(navDropdown, {
+        attributes: true,
+        attributeFilter: ['class']
+      });
+    }
     document.addEventListener('click', function (e) {
       if (!navDropdown.classList.contains('hidden')) {
         if (!navDropdown.contains(e.target) && !navBtn.contains(e.target)) {

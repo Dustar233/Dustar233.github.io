@@ -81,8 +81,9 @@ navbar,
    Visual Tuning Knobs (方便随时微调磨砂度、透明度与荧光扩散强度)
    ========================================================================== */
 :root:not([theme='light']) {
-  --banner-blur: 5px;           /* 头图磨砂模糊度 */
+  --banner-blur: 1.5px;         /* 头图磨砂模糊度 */
   --banner-opacity: 0.78;       /* 头图不透明度 (0 ~ 1) */
+  --banner-dim: transparent;    /* 去掉 Vivia 默认额外 20% 黑遮罩，避免头图发黑 */
   --card-bg-alpha: 0.72;        /* 正文方框 / 简介 / 侧边栏不透明度 (0 ~ 1) */
   --card-inset-alpha: 0.68;     /* 内嵌代码块 / 题面框不透明度 */
   --nav-bg-alpha: 0.78;         /* 顶栏 / 底栏不透明度 */
@@ -94,13 +95,13 @@ navbar,
 }
 
 :root[theme='light'] {
-  --banner-blur: 4px;
+  --banner-blur: 1px;
   --banner-opacity: 0.86;
   --card-bg-alpha: 0.78;
   --card-inset-alpha: 0.72;
   --nav-bg-alpha: 0.82;
   --card-blur: 14px;
-  --ink-glow-opacity: 0.56;
+  --ink-glow-opacity: 0.82;
   --card-glass-border: rgba(15, 23, 42, 0.07);
   --card-top-rim: rgba(255, 255, 255, 0.9);
   --card-glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 8px 26px rgba(15, 23, 42, 0.05);
@@ -110,46 +111,71 @@ navbar,
 #banner {
   z-index: 0;
   background: var(--page-background);
-  height: 30vh !important;
+  height: min(62.5vw, 38vh) !important;
   min-height: 190px;
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 62%, rgba(0, 0, 0, 0.45) 84%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 62%, rgba(0, 0, 0, 0.45) 84%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, rgba(0, 0, 0, 0.45) 88%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 72%, rgba(0, 0, 0, 0.45) 88%, transparent 100%);
 }
 #banner.is_home {
-  height: 44vh !important;
-  min-height: 260px;
+  height: auto !important;
+  aspect-ratio: 16 / 9;
+  min-height: 220px;
+  /* Steeper log darkening curve near waterline for lower 2/5 covered (54% -> 100%) */
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 54%,
+    rgba(0, 0, 0, 0.62) 57%,
+    rgba(0, 0, 0, 0.42) 60%,
+    rgba(0, 0, 0, 0.26) 65%,
+    rgba(0, 0, 0, 0.15) 72%,
+    rgba(0, 0, 0, 0.08) 81%,
+    rgba(0, 0, 0, 0.03) 91%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 54%,
+    rgba(0, 0, 0, 0.62) 57%,
+    rgba(0, 0, 0, 0.42) 60%,
+    rgba(0, 0, 0, 0.26) 65%,
+    rgba(0, 0, 0, 0.15) 72%,
+    rgba(0, 0, 0, 0.08) 81%,
+    rgba(0, 0, 0, 0.03) 91%,
+    transparent 100%
+  );
 }
 :root[showBanner="true"][hasBanner="true"] #nav {
-  height: calc(30vh + 34px) !important;
+  height: calc(var(--banner-h, min(62.5vw, 38vh)) + 34px) !important;
   min-height: 224px;
 }
 :root[showBanner="true"][hasBanner="true"] #nav.is_home {
-  height: calc(44vh + 34px) !important;
-  min-height: 294px;
+  height: calc(var(--banner-h, 62.5vw) * 0.6) !important;
+  min-height: 210px;
 }
 @media screen and (max-width: 767px) {
-  #banner {
-    height: 26vh !important;
+  #banner,
+  #banner.is_home {
+    height: auto !important;
+    aspect-ratio: 16 / 9;
     min-height: 165px;
   }
-  #banner.is_home {
-    height: 36vh !important;
-    min-height: 220px;
-  }
   :root[showBanner="true"][hasBanner="true"] #nav {
-    height: calc(26vh + 18px) !important;
+    height: calc(var(--banner-h, 62.5vw) + 18px) !important;
     min-height: 183px;
   }
   :root[showBanner="true"][hasBanner="true"] #nav.is_home {
-    height: calc(36vh + 18px) !important;
-    min-height: 238px;
+    height: calc(var(--banner-h, 62.5vw) * 0.6) !important;
+    min-height: 140px;
   }
 }
 #banner img {
-  opacity: var(--banner-opacity);
+  opacity: calc(var(--banner-opacity) * var(--banner-scroll-fade, 1));
   filter: blur(var(--banner-blur));
-  transform: scale(1.06); /* prevent transparent edges from blur */
-  transition: opacity 0.25s ease, filter 0.25s ease;
+  transform: scale(1.02); /* prevent transparent edges from blur */
+  transition: filter 0.25s ease;
+  will-change: opacity;
 }
 #main-grid {
   z-index: 1;
@@ -160,7 +186,7 @@ navbar,
   position: absolute;
   left: 0;
   right: 0;
-  top: max(122px, calc(30vh - 82px));
+  top: max(122px, calc(var(--banner-h, min(62.5vw, 38vh)) - 82px));
   height: 1020px;
   pointer-events: none;
   z-index: 0;
@@ -170,15 +196,16 @@ navbar,
   mask-image: linear-gradient(to bottom, transparent 0%, #000 6%, #000 62%, transparent 100%);
 }
 .water-ink-diffusion.is_home {
-  top: max(186px, calc(44vh - 82px));
+  top: max(96px, calc(var(--banner-h, 62.5vw) * 0.6 - 116px));
 }
 @media screen and (max-width: 767px) {
   .water-ink-diffusion {
-    top: max(106px, calc(26vh - 64px));
+    top: max(106px, calc(var(--banner-h, 62.5vw) - 64px));
     height: 740px;
   }
   .water-ink-diffusion.is_home {
-    top: max(158px, calc(36vh - 64px));
+    top: max(68px, calc(var(--banner-h, 62.5vw) * 0.6 - 82px));
+    height: 740px;
   }
 }
 #godrays-canvas {
@@ -188,6 +215,9 @@ navbar,
 }
 :root:not([theme='light']) .water-ink-diffusion {
   mix-blend-mode: screen;
+}
+:root[theme='light'] .water-ink-diffusion {
+  mix-blend-mode: multiply;
 }
 
 /* 4. Adjustable Translucent Glass Surfaces for Main Content Cards & Summary Boxes */
@@ -384,11 +414,89 @@ navbar#navbar {
 }
 #nav-dropdown {
   position: sticky;
-  top: 56px;
+  top: 72px;
+  margin-top: 0 !important;
   z-index: 142;
 }
-#nav-dropdown:not(.hidden) {
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.14);
+@media screen and (max-width: 1023px) {
+  navbar {
+    transition: border-radius 0.24s ease, border-color 0.24s ease;
+  }
+  navbar:has(+ #nav-dropdown:not(.hidden)) {
+    border-radius: 0 !important;
+    border-bottom-color: transparent !important;
+  }
+  #nav-dropdown {
+    display: grid !important;
+    grid-template-rows: 1fr;
+    height: auto !important;
+    margin-top: 0 !important;
+    background: var(--nav-glass-bg) !important;
+    backdrop-filter: blur(var(--card-blur)) saturate(150%);
+    -webkit-backdrop-filter: blur(var(--card-blur)) saturate(150%);
+    border: 1px solid var(--card-glass-border);
+    border-top: 1px solid var(--card-glass-border);
+    transform-origin: top center;
+    transform: translateY(0) scaleY(1);
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.22);
+    transition:
+      grid-template-rows 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.24s ease,
+      transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.28s ease,
+      visibility 0.34s ease !important;
+  }
+  #nav-dropdown.hidden {
+    grid-template-rows: 0fr;
+    height: auto !important;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-6px) scaleY(0.96);
+    box-shadow: none;
+    border-color: transparent;
+  }
+  #nav-dropdown #dropdown-link-list {
+    overflow: hidden;
+    min-height: 0;
+    padding-top: 6px !important;
+    padding-bottom: 10px !important;
+    transition: padding 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #nav-dropdown.hidden #dropdown-link-list {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+  #nav-dropdown .nav-dropdown-link {
+    opacity: 1;
+    transform: translateY(0);
+    transition:
+      opacity 0.26s ease,
+      transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+      color 0.15s ease-out,
+      background 0.15s ease-out !important;
+  }
+  #nav-dropdown:not(.hidden) .nav-dropdown-link:nth-child(1) { transition-delay: 0.04s, 0.04s, 0s, 0s; }
+  #nav-dropdown:not(.hidden) .nav-dropdown-link:nth-child(2) { transition-delay: 0.08s, 0.08s, 0s, 0s; }
+  #nav-dropdown:not(.hidden) .nav-dropdown-link:nth-child(3) { transition-delay: 0.12s, 0.12s, 0s, 0s; }
+  #nav-dropdown:not(.hidden) .nav-dropdown-link:nth-child(4) { transition-delay: 0.16s, 0.16s, 0s, 0s; }
+  #nav-dropdown:not(.hidden) .nav-dropdown-link:nth-child(5) { transition-delay: 0.20s, 0.20s, 0s, 0s; }
+  #nav-dropdown.hidden .nav-dropdown-link {
+    opacity: 0;
+    transform: translateY(-8px);
+    transition-duration: 0.14s, 0.18s, 0.15s, 0.15s !important;
+    transition-delay: 0s !important;
+  }
+  #nav-menu-btn svg {
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), fill 0.2s ease;
+  }
+  #nav-menu-btn.is-open svg {
+    transform: rotate(90deg);
+    fill: var(--primary);
+  }
 }
 
 /* Fix Back-to-Top button pushed off-screen on <= 1360px windows */
